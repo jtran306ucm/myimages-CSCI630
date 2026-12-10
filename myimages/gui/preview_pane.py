@@ -210,6 +210,14 @@ class PreviewPane(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(6)
 
+        self.setup_media_previews()
+        layout.addWidget(self.stack, 1)
+        self.setup_overlays()
+        self.enable_context_menu()
+        self.setup_view_controls()
+
+    # Lines 213-245 of build_ui
+    def setup_media_previews(self) -> None:
         self.stack = QStackedWidget()
         self.image_view = ImageView()
         self.image_view.navigate.connect(self.navigate)
@@ -243,8 +251,10 @@ class PreviewPane(QWidget):
         if PDF_BACKEND_AVAILABLE:
             self.pdf_preview = PdfPreview()
             self.stack.addWidget(self.pdf_preview)
-        layout.addWidget(self.stack, 1)
+            
 
+    # Lines 248-264 of build_ui
+    def setup_overlays(self) -> None:
         # A favourite star floating over the top-right of the preview.
         self.favorite_button = QToolButton(self)
         self.favorite_button.setObjectName("overlayStar")
@@ -256,13 +266,14 @@ class PreviewPane(QWidget):
         self.favorite_button.clicked.connect(self.favorite_toggled.emit)
         self.favorite_button.hide()
 
-        self.enable_context_menu()
-
         # The pixel resolution floating over the bottom-right of the preview.
         self.resolution_label = QLabel(self)
         self.resolution_label.setObjectName("overlayInfo")
         self.resolution_label.hide()
 
+        
+    # Lines 266-308 of build_ui
+    def setup_view_controls(self) -> None:
         # The viewing controls float over the picture rather than taking a strip
         # of their own beneath it. They act on what is under them, so that is
         # where they belong, and a strip costs its height on every photograph

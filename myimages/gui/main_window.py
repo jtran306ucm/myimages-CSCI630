@@ -74,6 +74,51 @@ def copy_names_label(count: int) -> str:
     return "Copy Filename"
 
 
+# Moved out of open_convert
+def convert_destination(
+    source: Path,
+    target_extension: str,
+    output_dir: Path,
+    replace_originals: bool,
+) -> Path:
+    """Where one source lands: beside it (Save) or in the copy folder."""
+    name = source.stem + target_extension
+    if replace_originals:
+        return source.parent / name
+    dest = output_dir / name
+    if dest == source:
+        # Copying into the source folder with the same extension must
+        # never clobber the original it promised to keep.
+        dest = output_dir / (
+            source.stem + "_copy" + target_extension
+        )
+    return dest
+
+
+# Moved out of open_convert
+# Original function name: work
+def convert_images(sources, parameters) -> list[Path]:
+    from myimages.imaging import convert
+    outputs: list[Path] = []
+    for source in sources:
+        dest = convert_destination(
+            source,
+            parameters.target_extension,
+            parameters.output_dir,
+            parameters.replace_originals,
+        )
+        convert.convert_image(
+            source,
+            dest,
+            quality=parameters.quality,
+            grayscale=parameters.grayscale,
+        )
+        if parameters.replace_originals and dest != source:
+            deletion.delete_files([source])
+        outputs.append(dest)
+    return outputs
+
+
 class MainWindow(QMainWindow):
     """Top-level window coordinating the panels and the tool dialogs."""
 
@@ -704,7 +749,6 @@ class MainWindow(QMainWindow):
         if not images:
             return
         from myimages.gui.convert_dialog import ConvertDialog
-        from myimages.imaging import convert
 
         default_dir = images[0].path.parent
         dialog = ConvertDialog(len(images), default_dir, self)
@@ -713,34 +757,8 @@ class MainWindow(QMainWindow):
         parameters = dialog.parameters()
         sources = [f.path for f in images]
 
-        def convert_destination(source: Path) -> Path:
-            """Where one source lands: beside it (Save) or in the copy folder."""
-            name = source.stem + parameters.target_extension
-            if parameters.replace_originals:
-                return source.parent / name
-            dest = parameters.output_dir / name
-            if dest == source:
-                # Copying into the source folder with the same extension must
-                # never clobber the original it promised to keep.
-                dest = parameters.output_dir / (
-                    source.stem + "_copy" + parameters.target_extension
-                )
-            return dest
-
         def work() -> list[Path]:
-            outputs: list[Path] = []
-            for source in sources:
-                dest = convert_destination(source)
-                convert.convert_image(
-                    source,
-                    dest,
-                    quality=parameters.quality,
-                    grayscale=parameters.grayscale,
-                )
-                if parameters.replace_originals and dest != source:
-                    deletion.delete_files([source])
-                outputs.append(dest)
-            return outputs
+            return convert_images(sources, parameters)
 
         def done(result: object) -> None:
             count = len(result) if isinstance(result, list) else 0

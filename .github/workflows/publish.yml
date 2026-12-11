@@ -69,11 +69,14 @@ jobs:
           pip install build twine packaging
       - name: Build sdist and wheel
         run: python -m build
-      - name: Verify built version matches the tag
+        # Lines 85-96 of Verify built version matches the tag
+      - name: Validate release tag
         # The version is declared once, in myimages/__init__.py, and read from
         # there by setuptools. A tag cut without bumping it would silently
         # re-publish (or clash with) the previous version.
         # Tag names come in through env, never through shell interpolation.
+        id: release_tag
+        shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
@@ -81,7 +84,6 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          shopt -s nullglob
           if [ "$EVENT_NAME" = "release" ]; then
             tag="$RELEASE_TAG"
           elif [ "$REF_TYPE" = "tag" ]; then
@@ -94,6 +96,15 @@ jobs:
             v*) expected="${tag#v}" ;;
             *) echo "::error::Tag '$tag' does not follow the v<version> scheme."; exit 1 ;;
           esac
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "expected=$expected" >> "$GITHUB_OUTPUT"
+        # Lines 97-105 of Verify built version matches the tag
+      - name: Validate distribution
+        id: distributions
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
           wheels=(dist/*.whl)
           sdists=(dist/*.tar.gz)
           if [ "${#wheels[@]}" -ne 1 ] || [ "${#sdists[@]}" -ne 1 ]; then
@@ -103,11 +114,21 @@ jobs:
           built="$(basename "${wheels[0]}")"
           built="${built#myimages-}"
           built="${built%%-*}"
-          # Compare canonical PEP 440 forms so v1.0.0-rc1 and 1.0.0rc1 agree.
-          # Each canonicalisation is assigned to its own variable first: inside
-          # an `if [ ... ]` condition `set -e` is suspended, so a failing
-          # `python -c` would yield two empty strings that compare equal and let
-          # a wrong version through. As plain assignments the failure aborts.
+          echo "built=$built" >> "$GITHUB_OUTPUT"
+        # Lines 106-118 of Verify built version matches the tag
+      - name: Compare built version with release tag
+        # Compare canonical PEP 440 forms so v1.0.0-rc1 and 1.0.0rc1 agree.
+        # Each canonicalisation is assigned to its own variable first: inside
+        # an `if [ ... ]` condition `set -e` is suspended, so a failing
+        # `python -c` would yield two empty strings that compare equal and let
+        # a wrong version through. As plain assignments the failure aborts.
+        shell: bash
+        env:
+          tag: ${{ steps.release_tag.outputs.tag }}
+          expected: ${{ steps.release_tag.outputs.expected }}
+          built: ${{ steps.distributions.outputs.built }}
+        run: |
+          set -euo pipefail
           canon='import sys; from packaging.utils import canonicalize_version; print(canonicalize_version(sys.argv[1]))'
           expected_canon="$(python -c "$canon" "$expected")"
           built_canon="$(python -c "$canon" "$built")"

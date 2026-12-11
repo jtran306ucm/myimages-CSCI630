@@ -45,6 +45,7 @@ from myimages.config import Settings, save_settings
 from myimages.core import deletion, scanner
 from myimages.core.media import MediaFile, MediaKind
 from myimages.core.plugins import PluginRegistry
+from myimages.gui.convert_dialog import ConvertParameters
 from myimages.gui.file_list import FileListPanel, panel_width_for
 from myimages.gui.folder_monitor import FolderMonitor
 from myimages.gui.image_editor import ImageEditor
@@ -97,7 +98,10 @@ def convert_destination(
 
 # Moved out of open_convert
 # Original function name: work
-def convert_images(sources, parameters) -> list[Path]:
+def convert_images(
+    sources: list[Path],
+    parameters: ConvertParameters,
+) -> list[Path]:
     from myimages.imaging import convert
     outputs: list[Path] = []
     for source in sources:

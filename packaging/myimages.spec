@@ -14,7 +14,7 @@
 #
 # Build with:  pyinstaller --clean --noconfirm packaging/myimages.spec
 
-import re
+import runpy
 import sys
 from pathlib import Path
 
@@ -35,11 +35,9 @@ ICNS = SPEC_DIR / "myimages.icns"
 # prefix is read-only or root-owned besides. The weights are NOT bundled -- they
 # are 170 MiB that most users never need, and they are fetched at first use into
 # the user's own data directory, which is writable in every deployment.
-VERSION = re.search(
-    r'^__version__ = "(.*)"$',
-    (PROJECT / "myimages" / "__init__.py").read_text(),
-    re.M,
-).group(1)
+VERSION = runpy.run_path(
+    str(SPEC_DIR / "version.py")
+)["read_version"](PROJECT)
 
 try:
     import onnxruntime  # noqa: F401

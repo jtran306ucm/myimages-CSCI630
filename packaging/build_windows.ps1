@@ -14,11 +14,12 @@ $ErrorActionPreference = "Stop"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 
 if (-not $Version) {
-    # The version lives in one place; read it rather than repeating it here.
-    $initPath = Join-Path $Root "myimages\__init__.py"
-    $match = Select-String -Path $initPath -Pattern '^__version__ = "(.*)"$'
-    if (-not $match) { throw "Could not read __version__ from $initPath" }
-    $Version = $match.Matches[0].Groups[1].Value
+    $versionScript = Join-Path $Root "packaging\version.py"
+    $Version = & python $versionScript
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to retrieve the application version"
+    }
 }
 
 $Stage = Join-Path ([System.IO.Path]::GetTempPath()) ("myimages-" + [System.Guid]::NewGuid().ToString("N"))

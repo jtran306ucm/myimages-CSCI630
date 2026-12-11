@@ -12,15 +12,13 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-# The version lives in one place; read it rather than repeating it here.
-DEFAULT_VERSION="$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "${ROOT}/myimages/__init__.py")"
+PYTHON="${PYTHON:-python3}"
+DEFAULT_VERSION="$("${PYTHON}" "${ROOT}/packaging/version.py")"
 VERSION="${1:-${DEFAULT_VERSION}}"
 ARCH="$(dpkg --print-architecture 2>/dev/null || echo amd64)"
 STAGE="$(mktemp -d)"
 PKG="myimages_${VERSION}_${ARCH}"
 trap 'rm -rf "${STAGE}"' EXIT
-
-PYTHON="${PYTHON:-python3}"
 
 echo "==> Freezing the application"
 "${PYTHON}" -m PyInstaller --clean --noconfirm \

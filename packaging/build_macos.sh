@@ -9,13 +9,12 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DEFAULT_VERSION="$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "${ROOT}/myimages/__init__.py")"
+PYTHON="${PYTHON:-python3}"
+DEFAULT_VERSION="$("${PYTHON}" "${ROOT}/packaging/version.py")"
 VERSION="${1:-${DEFAULT_VERSION}}"
 ARCH="$(uname -m)"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "${STAGE}" "${ROOT}/packaging/myimages.icns"' EXIT
-
-PYTHON="${PYTHON:-python3}"
 
 echo "==> Rendering the icon set"
 # iconutil wants a .iconset directory of named sizes; the app paints its own

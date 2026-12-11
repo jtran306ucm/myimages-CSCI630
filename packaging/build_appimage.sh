@@ -10,14 +10,13 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DEFAULT_VERSION="$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "${ROOT}/myimages/__init__.py")"
+PYTHON="${PYTHON:-python3}"
+DEFAULT_VERSION="$("${PYTHON}" "${ROOT}/packaging/version.py")"
 VERSION="${1:-${DEFAULT_VERSION}}"
 STAGE="$(mktemp -d)"
 APPDIR="${STAGE}/myImages.AppDir"
 TOOL="${APPIMAGETOOL:-${ROOT}/appimagetool-x86_64.AppImage}"
 trap 'rm -rf "${STAGE}"' EXIT
-
-PYTHON="${PYTHON:-python3}"
 
 echo "==> Freezing the application"
 "${PYTHON}" -m PyInstaller --clean --noconfirm \

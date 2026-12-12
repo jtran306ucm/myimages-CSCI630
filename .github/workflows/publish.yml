@@ -173,10 +173,7 @@ jobs:
       - name: Install project and build tooling
         # The bgremove extra: a packaged build cannot pip-install into itself,
         # so the segmentation runtime must be present at freeze time.
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[bgremove,trash]"
-          pip install pyinstaller
+        uses: ./.github/actions/install-packaging-dependencies
       - name: Build the Debian package
         run: bash packaging/build_deb.sh
       - name: Build the AppImage
@@ -210,10 +207,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install project and build tooling
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[bgremove,trash]"
-          pip install pyinstaller
+        uses: ./.github/actions/install-packaging-dependencies
       - name: Build the zip
         run: pwsh -File packaging/build_windows.ps1
       - name: Attach to the release
@@ -238,10 +232,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install project and build tooling
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[bgremove,trash]"
-          pip install pyinstaller
+        uses: ./.github/actions/install-packaging-dependencies
       - name: Build the disk image
         run: bash packaging/build_macos.sh
       - name: Attach to the release
@@ -275,10 +266,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install project and build tooling
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[bgremove,trash]"
-          pip install pyinstaller
+        uses: ./.github/actions/install-packaging-dependencies
       - name: Build the disk image
         run: bash packaging/build_macos.sh
       - name: Attach to the release
